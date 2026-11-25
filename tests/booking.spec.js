@@ -61,4 +61,9 @@ test.describe('Restful-Booker API', () => {
     const check = await request.get(`/booking/${bookingId}`);
     expect(check.status()).toBe(404);
   });
+
+    test('API health check', async ({ request }) => {
+    const res = await request.get('/ping');
+    expect(res.status()).toBe(201);
+  });
 });
