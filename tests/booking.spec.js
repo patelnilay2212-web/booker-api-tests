@@ -30,7 +30,7 @@ test.describe('Restful-Booker API', () => {
     const body = await res.json();
     bookingId = body.bookingid;
     expect(bookingId).toBeTruthy();
-    expect(body.booking.firstname).toBe('Jane');
+    expect(body.booking.firstname).toBe('Janeee');
   });
 
   test('get the booking', async ({ request }) => {
