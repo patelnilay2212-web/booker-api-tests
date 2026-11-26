@@ -2,9 +2,34 @@ import { test, expect } from '@playwright/test';
 
 const { BOOKER_USER, BOOKER_PASS } = process.env;
 
-test.describe.configure({ mode: 'serial' });
+async function login(request) {
+  expect(BOOKER_USER, 'BOOKER_USER is not set').toBeTruthy();
+  expect(BOOKER_PASS, 'BOOKER_PASS is not set').toBeTruthy();
 
-test.describe('Restful-Booker API', () => {
+  const res = await request.post('/auth', {
+    data: { username: BOOKER_USER, password: BOOKER_PASS },
+  });
+  expect(res.ok()).toBeTruthy();
+  const { token } = await res.json();
+  expect(token).toBeTruthy();
+  return token;
+}
+
+test.describe('Health and login @smoke', () => {
+  test('API health check', async ({ request }) => {
+    const res = await request.get('/ping');
+    expect(res.status()).toBe(201);
+  });
+
+  test('login returns a token', async ({ request }) => {
+    const token = await login(request);
+    expect(token.length).toBeGreaterThan(5);
+  });
+});
+
+test.describe('Booking CRUD flow @regression', () => {
+  test.describe.configure({ mode: 'serial' });
+
   let token;
   let bookingId;
 
@@ -18,15 +43,7 @@ test.describe('Restful-Booker API', () => {
   };
 
   test.beforeAll(async ({ request }) => {
-    expect(BOOKER_USER, 'BOOKER_USER is not set').toBeTruthy();
-    expect(BOOKER_PASS, 'BOOKER_PASS is not set').toBeTruthy();
-
-    const res = await request.post('/auth', {
-      data: { username: BOOKER_USER, password: BOOKER_PASS },
-    });
-    expect(res.ok()).toBeTruthy();
-    token = (await res.json()).token;
-    expect(token).toBeTruthy();
+    token = await login(request);
   });
 
   test('create a booking', async ({ request }) => {
@@ -65,10 +82,5 @@ test.describe('Restful-Booker API', () => {
     expect(res.status()).toBe(201);
     const check = await request.get(`/booking/${bookingId}`);
     expect(check.status()).toBe(404);
-  });
-
-  test('API health check', async ({ request }) => {
-    const res = await request.get('/ping');
-    expect(res.status()).toBe(201);
   });
 });
